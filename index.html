@@ -387,7 +387,11 @@ window.addEventListener('load', function(){
    render in screens.calc – the rest (history, export) works generically.
    ===================================================================== */
 
-const APP_VERSION = '1.4';
+const APP_VERSION = '1.5';
+
+/* Central admin password. The hash lives in the file, so every user shares it.
+   Change: Admin -> Security -> generate -> replace this line -> upload. */
+const ADMIN_HASH = '41c8e27';   // default password: Materia#2026
 
 const FEATURES = {
   positions: true,      // multiple positions per quote
@@ -526,6 +530,38 @@ function loadAll(){
   }
   if(!currentMaterial()) state.draft.materialId = state.cfg.materials[0].id;
 }
+const CFG_URL = 'materials.csv';
+
+/** Holt die zentrale Materialliste. Erfolg = server, Fehler = lokaler Cache bleibt. */
+async function loadRemoteCfg(){
+  if(typeof fetch !== 'function' || location.protocol.indexOf('http') !== 0) return false;
+  try {
+    const res = await fetch(CFG_URL + '?t=' + Date.now(), { cache: 'no-store' });
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    const txt = await res.text();
+    const mats = csvParse(txt);
+    const before = JSON.stringify(state.cfg.materials.map(m => [m.name, m.density, m.lim]));
+    // bestehende IDs je Name weiterverwenden, damit die Auswahl gültig bleibt
+    const prevIds = new Map(state.cfg.materials.map(m => [m.name, m.id]));
+    mats.forEach(m => { if(prevIds.has(m.name)) m.id = prevIds.get(m.name); });
+    state.cfg = { version:1, updated:new Date().toISOString(), materials: mats };
+    state.cfgOrigin = 'server';
+    state.cfgFetched = new Date();
+    store.set(LS.cfg, JSON.stringify(state.cfg));      // Offline-Kopie
+    const after = JSON.stringify(mats.map(m => [m.name, m.density, m.lim]));
+    if(!state.cfg.materials.some(m => m.id === state.draft.materialId)){
+      state.draft.materialId = state.cfg.materials[0].id;
+    }
+    if(before !== after || state.tab === 'admin'){
+      saveWork(); render();
+    }
+    return true;
+  } catch(e){
+    state.cfgFetched = 'failed';
+    return false;
+  }
+}
+
 function saveCfg(){ state.cfgOrigin = 'stored'; store.set(LS.cfg, JSON.stringify(state.cfg)); }
 function saveHist(){ store.set(LS.hist, JSON.stringify(state.hist)); }
 function saveWork(){
@@ -534,7 +570,8 @@ function saveWork(){
 
 /* ---------------- calculation core ---------------- */
 function currentMaterial(){
-  return state.cfg.materials.find(m => m.id === state.draft.materialId) || null;
+  return state.cfg.materials.find(m => m.id === state.draft.materialId)
+      || state.cfg.materials[0] || null;
 }
 
 /**
@@ -1102,7 +1139,7 @@ function screenAdmin(){
       <span class="microlabel" style="margin:0">Materials & limits</span>
       <button class="btn sm ghost" onclick="state.adminEdit='new';render()">＋ New</button>
     </div>
-    <p class="note" style="margin-bottom:12px">App version ${APP_VERSION}. Density in g/cm³. Limits apply to all users once this configuration is distributed.</p>
+    <p class="note" style="margin-bottom:12px">The live list comes from <code>materials.csv</code> on the server and is refreshed on every start. Edits here are local – publish them by exporting the CSV and replacing <code>materials.csv</code>. App version ${APP_VERSION}. Density in g/cm³. Limits apply to all users once this configuration is distributed.</p>
     ${form}<div class="rowlist">${list}</div>
   </section>
 
@@ -1133,14 +1170,11 @@ function screenAdmin(){
     <details>
       <summary>Security</summary>
       <div class="body">
-        <p class="note">The password protects the admin panel on this device. It is not a server login.</p>
-        <div class="grid2" style="margin-top:8px">
-          <div><span class="microlabel">New password</span>
-            <div class="inputwrap"><input id="pw1" type="password" autocomplete="new-password" style="font-size:15px"></div></div>
-          <div><span class="microlabel">Repeat</span>
-            <div class="inputwrap"><input id="pw2" type="password" autocomplete="new-password" style="font-size:15px"></div></div>
-        </div>
-        <button class="btn sm ghost" style="margin-top:8px;width:100%" onclick="setPassword()">Save password</button>
+        <p class="note">One central password for all users, stored as a hash in the app file. To change it: enter a new password, copy the line, replace <code>const ADMIN_HASH</code> in index.html and upload. Every user then needs the new password.</p>
+        <div class="inputwrap" style="margin-top:8px"><input id="pw1" type="password" autocomplete="new-password" placeholder="new password" style="font-size:15px"></div>
+        <button class="btn sm ghost" style="margin-top:8px;width:100%" onclick="setPassword()">Generate hash</button>
+        <textarea id="pwOut" readonly style="margin-top:8px;min-height:56px;display:none"></textarea>
+        <button class="btn sm ghost" style="margin-top:8px;width:100%;display:none" id="pwCopy" onclick="copyHash()">Copy line</button>
       </div>
     </details>
     <details>
@@ -1151,7 +1185,8 @@ function screenAdmin(){
           <b>Android:</b> Chrome menu → “Install app”.<br>
           The app then starts full screen without browser chrome.<br><br>
           <b>Storage:</b> ${PERSISTENT ? 'local active (stays on the device)' : 'this session only (preview mode without localStorage)'}<br>
-          <b>Material source:</b> ${state.cfgOrigin === 'stored' ? 'stored on this device' : 'app defaults (file)'}
+          <b>Material source:</b> ${({server:'server · materials.csv', stored:'stored on this device', defaults:'app defaults (file)'})[state.cfgOrigin] || state.cfgOrigin}
+          ${state.cfgFetched ? (state.cfgFetched === 'failed' ? ' · last sync failed' : ' · synced ' + state.cfgFetched.toLocaleTimeString('en-GB')) : ''}
           ${state.cfg.updated ? ' · ' + new Date(state.cfg.updated).toLocaleString('en-GB') : ''}<br>
           <b>Version:</b> ${APP_VERSION} · config ${state.cfg.materials.length} materials · history ${state.hist.length}/${FEATURES.history}
         </p>
@@ -1172,30 +1207,23 @@ function screenAdmin(){
 }
 
 function gateHTML(){
-  const exists = !!getAuth();
+  const set = !!ADMIN_HASH;
   return `<section class="panel">
-    <div class="sec-head"><span class="microlabel" style="margin:0">Admin</span><span class="chip">${exists?'protected':'first setup'}</span></div>
-    <p class="note" style="margin-bottom:12px">${exists ? 'Enter the password to change materials and limits.' : 'Set a password for the admin panel (min. 6 characters).'}</p>
+    <div class="sec-head"><span class="microlabel" style="margin:0">Admin</span><span class="chip">${set?'protected':'no password'}</span></div>
+    <p class="note" style="margin-bottom:12px">${set
+      ? 'Enter the central admin password. It is set once in the app file – users cannot create their own.'
+      : 'No admin password is set in the app file. Add ADMIN_HASH to unlock this area.'}</p>
     <div class="inputwrap"><input id="pwGate" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')gateSubmit()"></div>
-    ${exists ? '' : '<div class="inputwrap mt8"><input id="pwGate2" type="password" autocomplete="new-password" placeholder="repeat"></div>'}
-    <button class="btn primary mt12" onclick="gateSubmit()">${exists?'Unlock':'Set password'}</button>
-    <p class="note mt12">The lock is device-side: it prevents changes in the panel, not reading the app files.</p>
+    <button class="btn primary mt12" onclick="gateSubmit()">Unlock</button>
+    <p class="note mt12">Device-side barrier, not a server login.</p>
   </section>`;
 }
 
 function gateSubmit(){
-  const exists = !!getAuth();
+  if(!ADMIN_HASH) return toast('No admin password set in the file');
   const v = ($('#pwGate').value || '').trim();
-  if(!exists){
-    const v2 = ($('#pwGate2').value || '').trim();
-    if(v.length < 6) return toast('At least 6 characters');
-    if(v !== v2) return toast('Passwords do not match');
-    store.set(LS.auth, hash(v));
-    state.adminUnlocked = true; state.adminEdit = null; render(); toast('Password set');
-    return;
-  }
-  if(hash(v) !== getAuth()){ toast('Wrong password'); return; }
-  state.adminUnlocked = true; render();
+  if(hash(v) !== ADMIN_HASH){ toast('Wrong password'); return; }
+  state.adminUnlocked = true; state.adminEdit = null; render();
 }
 function loadDefaults(){
   if(typeof confirm === 'function' && !confirm('Replace the material list on this device with the app defaults?')) return;
@@ -1221,10 +1249,21 @@ function resetAll(){
 function lockAdmin(){ state.adminUnlocked = false; state.adminEdit = null; render(); toast('Admin locked'); }
 
 function setPassword(){
-  const a = ($('#pw1').value||'').trim(), b = ($('#pw2').value||'').trim();
-  if(a.length < 6) return toast('At least 6 characters');
-  if(a !== b) return toast('Passwords do not match');
-  store.set(LS.auth, hash(a)); toast('Password changed');
+  const a = ($('#pw1').value || '').trim();
+  if(a.length < 8) return toast('At least 8 characters');
+  const line = "const ADMIN_HASH = '" + hash(a) + "';";
+  const out = $('#pwOut');
+  out.value = line; out.style.display = 'block';
+  $('#pwCopy').style.display = 'block';
+  window.__newHashLine = line;
+  toast('Hash generated – copy into index.html');
+}
+function copyHash(){
+  const line = window.__newHashLine || ($('#pwOut') ? $('#pwOut').value : '');
+  if(!line) return;
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(line).then(()=>toast('Copied')).catch(()=>toast('Copy blocked'));
+  } else toast('Copy not available');
 }
 
 function materialForm(m){
@@ -1392,6 +1431,8 @@ function csvParse(text){
 
 function applyCfgCSV(text){
   const mats = csvParse(text);
+  const prevIds = new Map(state.cfg.materials.map(m => [m.name, m.id]));
+  mats.forEach(m => { if(prevIds.has(m.name)) m.id = prevIds.get(m.name); });
   state.cfg = { version:1, updated:new Date().toISOString(), materials: mats };
   saveCfg();
   if(!currentMaterial()) state.draft.materialId = state.cfg.materials[0].id;
@@ -1632,6 +1673,7 @@ try {
   loadAll();
   initPWA();
   render();
+  loadRemoteCfg();
 } catch(err){
   showFatal(err && err.message ? err.message : err);
 }
