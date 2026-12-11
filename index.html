@@ -1,0 +1,1584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MATERIA – Weight, Area, Price</title>
+<meta name="theme-color" content="#fab400">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MATERIA">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fab400;
+  --panel:#ffffff;
+  --readout:#4a7a8c;
+  --ink:#4a7a8c;
+  --muted:#375b69;
+  --dim:#7d5a00;
+  --line:rgba(37,61,70,.18);
+  --edge:#4a7a8c;
+  --gold:#fab400;
+  --ok:#6e9713;
+  --err:#a80900;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:3px;
+  --pad:clamp(12px,3vw,24px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:16px;
+  line-height:1.45;
+  -webkit-font-smoothing:antialiased;
+  min-height:100vh;
+  min-height:100dvh;
+  overflow-x:hidden;
+  overscroll-behavior-y:contain;
+}
+.app{width:100%;max-width:1120px;margin:0 auto;padding:0 var(--pad) calc(98px + env(safe-area-inset-bottom))}
+h1,h2,h3,p{margin:0}
+button{font-family:inherit;font-size:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+
+/* ---------- header ---------- */
+.hdr{
+  position:sticky;top:0;z-index:20;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:calc(10px + env(safe-area-inset-top)) 0 10px;
+  background:rgba(250,180,0,.96);
+  backdrop-filter:blur(8px);
+}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.mark{
+  width:34px;height:34px;display:grid;place-items:center;flex:none;
+  background:var(--ink);color:var(--gold);font-weight:700;font-size:17px;
+  border-radius:2px;letter-spacing:-.03em;
+}
+.brand h1{font-size:clamp(15px,1.6vw,18px);font-weight:700;letter-spacing:.16em;line-height:1.1}
+.brand p{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin-top:2px}
+.hdr .mini{
+  font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);
+  border:1.6px solid var(--edge);padding:9px 11px;border-radius:2px;flex:none;
+}
+.hdr .mini:active{background:var(--ink);color:var(--gold)}
+
+/* ---------- layout ---------- */
+.cols{display:block}
+.cols .col{display:block}
+@media (min-width:740px){
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  .cols .col{display:flex;flex-direction:column;gap:10px}
+  .cols .col > *{margin-bottom:0}
+}
+.rowlist{display:grid;gap:8px}
+.rowlist .row{margin-bottom:0}
+@media (min-width:740px){
+  .rowlist{grid-template-columns:1fr 1fr;align-items:start}
+}
+@media (min-width:1100px){
+  .rowlist{grid-template-columns:1fr 1fr 1fr}
+}
+
+/* ---------- panels ---------- */
+.panel{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+  padding:clamp(12px,2.4vw,18px);margin-bottom:10px;
+  box-shadow:0 2px 10px rgba(37,61,70,.10);
+}
+.panel.tight{padding:clamp(10px,2vw,14px)}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.microlabel{
+  display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--dim);font-weight:700;margin-bottom:6px;
+}
+.chip{
+  font-family:var(--mono);font-size:11px;color:var(--muted);
+  border:1px solid rgba(138,178,193,.85);padding:4px 8px;border-radius:2px;white-space:nowrap;
+}
+.chip.acc{color:var(--ink);border-color:var(--ink);background:#ffd363;font-weight:700}
+
+/* ---------- inputs ---------- */
+.selectwrap{position:relative}
+.selectwrap:after{
+  content:"";position:absolute;right:14px;top:50%;width:8px;height:8px;
+  border-right:2px solid var(--edge);border-bottom:2px solid var(--edge);
+  transform:translateY(-70%) rotate(45deg);pointer-events:none;
+}
+select{
+  width:100%;appearance:none;-webkit-appearance:none;
+  background:#fff;border:1.6px solid var(--edge);border-radius:var(--r);
+  color:var(--ink);font-family:var(--sans);font-size:16px;font-weight:600;
+  padding:0 40px 0 13px;min-height:56px;
+}
+.inputwrap{
+  display:flex;align-items:center;gap:6px;
+  background:#fff;border:1.6px solid var(--edge);border-radius:var(--r);
+  padding:0 clamp(8px,2vw,12px);min-height:56px;
+  transition:box-shadow .12s,border-color .12s;
+}
+.inputwrap:focus-within{border-color:#4a7a8c;box-shadow:0 0 0 3px rgba(74,122,140,.40)}
+.inputwrap.invalid{border-color:var(--err);box-shadow:0 0 0 3px rgba(168,9,0,.16)}
+.inputwrap input{
+  flex:1;min-width:0;width:100%;background:transparent;border:0;outline:none;color:var(--ink);
+  font-family:var(--mono);font-size:clamp(18px,4.4vw,21px);font-weight:600;letter-spacing:-.01em;
+  text-align:right;padding:0;height:52px;
+}
+.inputwrap input::placeholder{color:#8ab2c1;font-weight:500}
+.inputwrap .unit{font-family:var(--mono);font-size:12px;color:var(--muted);flex:none;font-weight:600}
+.hint{font-size:10.5px;color:var(--muted);margin-top:5px;font-family:var(--mono);letter-spacing:.02em}
+.inputwrap .qtyunit{
+  appearance:none;-webkit-appearance:none;width:auto;min-height:0;height:52px;
+  background:#fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='9' height='6'><path d='M0 0l4.5 6L9 0z' fill='%234a7a8c'/></svg>") no-repeat right 2px center;
+  border:0;border-left:1.6px solid rgba(37,61,70,.25);border-radius:0;
+  font-family:var(--mono);font-size:12px;font-weight:700;color:var(--ink);
+  padding:0 16px 0 9px;text-align:left;
+}
+.inputwrap .qtyunit:focus{outline:none}
+.hint.err{color:var(--err);font-weight:700}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(94px,1fr));gap:8px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:8px}
+.mt12{margin-top:12px}
+.mt8{margin-top:8px}
+
+/* ---------- results ---------- */
+.readout{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  background:var(--readout);border-radius:var(--r);overflow:hidden;
+}
+.readout > div{padding:clamp(11px,2.4vw,16px) clamp(8px,2vw,14px);border-right:1px solid rgba(255,255,255,.20);min-width:0}
+.readout > div:last-child{border-right:0}
+.readout .k{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:#b1ccd6;margin-bottom:5px;font-weight:600}
+.readout .v{
+  font-family:var(--mono);font-size:clamp(17px,4.6vw,24px);font-weight:700;
+  color:#fff;letter-spacing:-.02em;line-height:1.15;font-variant-numeric:tabular-nums;
+  overflow:hidden;text-overflow:ellipsis;
+}
+.readout .v small{font-size:.58em;font-weight:600;color:#bce0e8;margin-left:2px}
+.readout .v.zero{color:#4a7a8c}
+.readout.second{border-top:1px solid rgba(255,255,255,.20)}
+.readout.second > div{padding:10px clamp(6px,1.8vw,12px) 11px}
+.readout.second .k{
+  font-size:8.5px;letter-spacing:.07em;line-height:1.25;min-height:2.5em;
+  display:flex;align-items:flex-end;margin-bottom:4px;
+}
+.readout.second .v{font-size:clamp(13px,3.6vw,18px)}
+.readout.second .v small{font-size:.62em}
+.readout .v.acc{color:var(--gold)}
+
+.kv{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed rgba(37,61,70,.25)}
+.kv:last-child{border-bottom:0}
+.kv .k{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.kv .v{font-family:var(--mono);font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+
+/* ---------- buttons ---------- */
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:7px;width:100%;
+  min-height:50px;padding:13px 12px;border-radius:var(--r);
+  font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;
+  border:1.6px solid var(--edge);background:#fff;color:var(--ink);
+  transition:transform .06s,background .12s,color .12s;
+}
+.btn:active{transform:scale(.985)}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.primary:active{background:#375b69}
+.btn.ghost{background:transparent}
+.btn.ghost:active{background:rgba(37,61,70,.08)}
+.btn.danger{color:var(--err);border-color:var(--err)}
+.btn.sm{padding:10px 12px;font-size:11px;letter-spacing:.07em;width:auto;min-height:42px}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap}
+.btnrow .btn{width:auto;flex:1;min-width:110px}
+
+/* ---------- list rows ---------- */
+.row{
+  border:1px solid var(--line);border-radius:var(--r);background:#fff;
+  padding:clamp(10px,2vw,14px);margin-bottom:8px;
+}
+.row-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.row-name{font-size:13.5px;font-weight:700;letter-spacing:.01em;word-break:break-word}
+.row-sub{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:3px;letter-spacing:.01em;word-break:break-word}
+.row-val{font-family:var(--mono);font-size:14px;font-weight:700;text-align:right;white-space:nowrap;flex:none}
+.row-val small{display:block;font-size:10.5px;font-weight:500;color:var(--muted);margin-top:2px}
+.iconbtn{
+  width:38px;height:38px;display:grid;place-items:center;border:1.6px solid var(--edge);
+  border-radius:2px;color:var(--ink);flex:none;background:#fff;
+}
+.iconbtn:active{background:var(--ink);color:var(--gold)}
+.empty{
+  text-align:center;padding:36px 18px;border:2px dashed #8ab2c1;border-radius:var(--r);
+  color:var(--muted);font-size:13px;background:rgba(255,255,255,.6);
+}
+.empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:6px}
+
+/* ---------- tabbar ---------- */
+.tabbar{
+  position:fixed;left:0;right:0;bottom:0;z-index:30;
+  display:flex;justify-content:center;
+  padding:0 0 env(safe-area-inset-bottom);
+  background:rgba(37,61,70,.98);border-top:1px solid rgba(255,255,255,.14);
+  backdrop-filter:blur(10px);
+}
+.tabbar .inner{display:flex;width:100%;max-width:700px;margin:0 auto}
+.tabbtn{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  padding:9px 4px 10px;min-height:56px;color:#b1ccd6;position:relative;
+  font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;
+}
+.tabbtn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tabbtn.on{color:var(--gold)}
+.tabbtn.on:before{content:"";position:absolute;top:0;left:16%;right:16%;height:3px;background:var(--gold)}
+.badge{
+  position:absolute;top:4px;right:calc(50% - 20px);min-width:16px;height:16px;padding:0 4px;
+  background:var(--gold);color:#4a7a8c;border-radius:8px;font-size:9.5px;font-weight:800;
+  display:none;align-items:center;justify-content:center;letter-spacing:0;
+}
+
+/* ---------- misc ---------- */
+.toast{
+  position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translate(-50%,14px);
+  background:#4a7a8c;color:#fff;font-size:12.5px;font-weight:600;letter-spacing:.02em;
+  padding:11px 16px;border-radius:2px;opacity:0;pointer-events:none;transition:.18s;z-index:40;
+  max-width:min(88vw,420px);text-align:center;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.note{font-size:11.5px;color:var(--muted);line-height:1.55}
+.note b{color:var(--ink)}
+details{border:1px solid var(--line);border-radius:var(--r);background:#fff}
+details+details{margin-top:8px}
+summary{
+  padding:13px 12px;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--ink);font-weight:700;cursor:pointer;list-style:none;
+  display:flex;justify-content:space-between;align-items:center;min-height:46px;
+}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font-family:var(--mono);color:var(--muted);font-size:15px}
+details[open] summary:after{content:"\2013"}
+details .body{padding:0 12px 14px}
+textarea{
+  width:100%;min-height:88px;background:#fff;border:1.6px solid var(--edge);
+  color:var(--ink);font-family:var(--mono);font-size:11px;padding:10px;border-radius:var(--r);
+  resize:vertical;
+}
+.fatal{
+  max-width:520px;margin:0 auto;padding:22px 16px;
+}
+.fatal > div{
+  background:#fff;border:2px solid #243a44;border-radius:4px;padding:18px;
+  color:#243a44;font-family:var(--sans);
+}
+.fatal h2{margin:0 0 8px;font-size:16px}
+.fatal p{margin:0 0 10px;font-size:13.5px;line-height:1.5}
+.fatal code{font-family:var(--mono);font-size:11.5px;background:#fff0cb;padding:2px 5px;border-radius:2px;word-break:break-word}
+.divider{height:1px;background:rgba(37,61,70,.18);margin:12px 0}
+.sub{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);font-weight:700;margin:14px 0 8px}
+
+/* ---------- responsive tuning ---------- */
+@media (max-width:380px){
+  .readout .v{font-size:16px}
+  .grid3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid2{grid-template-columns:1fr}
+  .btnrow .btn{min-width:0}
+}
+@media (min-width:900px){
+  body{font-size:16.5px}
+  .readout .v{font-size:26px}
+  .inputwrap input{font-size:22px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+<noscript>
+  <div style="max-width:520px;margin:0 auto;padding:22px 16px;font-family:Inter,system-ui,sans-serif;color:#243a44">
+    <div style="background:#fff;border:2px solid #243a44;border-radius:4px;padding:18px">
+      <h2 style="margin:0 0 8px;font-size:16px">JavaScript is blocked</h2>
+      <p style="margin:0 0 10px;font-size:13.5px;line-height:1.5">
+        This screen is shown by a file preview that does not run scripts (iOS: Files / Quick Look).
+        The app itself is fine – it needs a real browser.
+      </p>
+      <p style="margin:0;font-size:13.5px;line-height:1.5">
+        <b>Fix:</b> open the file in Safari, or host it once and use
+        “Add to Home Screen”. Then it runs like a normal app.
+      </p>
+    </div>
+  </div>
+</noscript>
+
+<div class="app">
+  <header class="hdr">
+    <div class="brand">
+      <span class="mark">M</span>
+      <div>
+        <h1>MATERIA</h1>
+        <p>Weight · Area · Price</p>
+      </div>
+    </div>
+    <button class="mini" onclick="go('calc')">Calculator</button>
+  </header>
+  <main id="screen"></main>
+</div>
+
+<nav class="tabbar">
+  <div class="inner">
+    <button class="tabbtn on" data-tab="calc" onclick="go('calc')">
+      <svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg>
+      Calculator
+    </button>
+    <button class="tabbtn" data-tab="vorgang" onclick="go('vorgang')">
+      <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+      Quote
+      <span class="badge" id="posBadge">0</span>
+    </button>
+    <button class="tabbtn" data-tab="hist" onclick="go('hist')">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+      History
+    </button>
+    <button class="tabbtn" data-tab="admin" onclick="go('admin')">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg>
+      Admin
+    </button>
+  </div>
+</nav>
+
+<div id="toast" class="toast"></div>
+<div id="printArea"></div>
+
+<script>
+/* watchdog: reports a silent failure instead of leaving a blank screen */
+window.__materiaBooted = false;
+window.addEventListener('load', function(){
+  setTimeout(function(){
+    if(window.__materiaBooted) return;
+    var s = document.getElementById('screen');
+    if(s && s.children.length === 0){
+      s.innerHTML = '<div class="fatal"><div>'
+        + '<h2>App did not start</h2>'
+        + '<p>Nothing was rendered. Either scripts are blocked (file preview) or the file is incomplete.</p>'
+        + '<p>Open the file in Safari/Chrome, or host it and use \u201CAdd to Home Screen\u201D.</p>'
+        + '</div></div>';
+    }
+  }, 2000);
+});
+</script>
+<script>
+/* =====================================================================
+   MATERIA – Weight / Area / Price
+   Single-file PWA, offline capable, no dependencies.
+
+   ARCHITEKTUR / ERWEITERUNGSPUNKTE
+   - state       : einziger Datenzustand
+   - store       : Persistenz-Adapter (localStorage -> In-Memory-Fallback)
+   - calc        : reine Rechenfunktionen (evaluate / priceInfo)
+   - screens.*   : je Tab eine Render-Funktion
+   - FEATURES    : switches for future modules (e.g. cutting optimisation,
+                   discount tiers, client management, sync backend)
+   New fields: add to DEFAULTS/state.draft, compute in evaluate(),
+   render in screens.calc – the rest (history, export) works generically.
+   ===================================================================== */
+
+const FEATURES = {
+  positions: true,      // multiple positions per quote
+  exportCsv: true,
+  exportPdf: true,
+  share: true,
+  history: 30           // number of stored quotes
+};
+
+const LS = { cfg:'materia.cfg.v1', hist:'materia.hist.v1', auth:'materia.auth.v1', work:'materia.work.v1' };
+
+/* ---------------- storage adapter (robust gegen blockiertes localStorage) -------- */
+const mem = new Map();
+let PERSISTENT = true;
+try { localStorage.setItem('__t','1'); localStorage.removeItem('__t'); } catch(e){ PERSISTENT = false; }
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch(e){ return mem.has(k) ? mem.get(k) : null; } },
+  set(k,v){ try { localStorage.setItem(k,v); return true; } catch(e){ mem.set(k,v); return false; } },
+  del(k){ try { localStorage.removeItem(k); } catch(e){} mem.delete(k); }
+};
+
+/* ---------------- helpers ---------------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2,9);
+const num = v => {
+  if(v == null) return NaN;
+  let t = String(v).trim().replace(/\s/g,'').replace(/[^0-9.,-]/g,'');
+  if(t === '') return NaN;
+  // 1.234,56 -> 1234.56  |  1234,56 -> 1234.56
+  if(t.includes(',') && t.includes('.')) t = t.replace(/\./g,'').replace(',', '.');
+  else t = t.replace(',', '.');
+  const n = parseFloat(t);
+  return isFinite(n) ? n : NaN;
+};
+const LOC = 'de-DE';                      // europäische Zahlenschreibweise: 1.234,56
+const fN = (v,d=2) => (v==null||isNaN(v)) ? '–' : Number(v).toLocaleString(LOC,{minimumFractionDigits:d,maximumFractionDigits:d});
+const fLim = v => (v==null||isNaN(v)) ? '–' : Number(v).toLocaleString(LOC,{maximumFractionDigits:2});
+const dec = v => (v==null || v==='' || isNaN(v)) ? '' : String(v).replace('.', ',');
+const fAuto = v => { if(v==null||isNaN(v)) return '–'; const a=Math.abs(v); return fN(v, a>=1000?0 : a>=10?2 : a>=1?3 : 4); };
+const r2 = v => Math.round(v*100)/100;
+const r3 = v => Math.round(v*1000)/1000;
+const r4 = v => Math.round(v*10000)/10000;
+
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove('show'), 1900);
+}
+
+/* ---------------- default material data ---------------- */
+const DEFAULTS = [
+  { name:'Aluminium',                 density:2.70 },
+  { name:'Aluminium Composite (ACP)', density:1.40 },
+  { name:'Stainless Steel 1.4301',    density:7.90 },
+  { name:'Steel S235',                density:7.85 },
+  { name:'Galvanized Steel Sheet',    density:7.85 },
+  { name:'Copper',                    density:8.96 },
+  { name:'Brass',                     density:8.50 },
+  { name:'GFRP / GRP',                density:1.80 },
+  { name:'CFRP (Epoxy)',              density:1.60 },
+  { name:'HDPE',                      density:0.95 },
+  { name:'PP',                        density:0.91 },
+  { name:'PVC-U',                     density:1.44 },
+  { name:'PMMA (Acrylic)',            density:1.19 },
+  { name:'PC (Polycarbonate)',        density:1.20 },
+  { name:'PA6',                       density:1.13 },
+  { name:'Plywood / Multiplex',       density:0.65 },
+  { name:'MDF',                       density:0.75 },
+  { name:'Particle Board',            density:0.65 }
+];
+
+const emptyLim = () => ({ w:[null,null], l:[null,null], t:[null,null] });
+const limLo = a => (a && a[0] != null && isFinite(a[0])) ? Number(a[0]) : null;
+const limHi = a => (a && a[1] != null && isFinite(a[1])) ? Number(a[1]) : null;
+/** Grenzwerte als Text – zeigt nur, was für das Material definiert ist. */
+function limitText(a){
+  const lo = limLo(a), hi = limHi(a);
+  if(lo === null && hi === null) return 'no limit';
+  if(lo !== null && hi !== null) return fLim(lo) + '–' + fLim(hi) + ' mm';
+  if(lo !== null) return 'min. ' + fLim(lo) + ' mm';
+  return 'max. ' + fLim(hi) + ' mm';
+}
+function hasLimits(m){
+  if(!m || !m.lim) return false;
+  return ['w','l','t'].some(k => limLo(m.lim[k]) !== null || limHi(m.lim[k]) !== null);
+}
+function normLim(m){
+  m.lim = m.lim || {};
+  ['w','l','t'].forEach(k => {
+    const a = m.lim[k] || [];
+    m.lim[k] = [limLo(a), limHi(a)];
+  });
+  return m;
+}
+function freshCfg(){
+  return { version:1, updated:new Date().toISOString(),
+    materials: DEFAULTS.map(m => ({ id:uid(), name:m.name, density:m.density, lim:emptyLim() })) };
+}
+
+/* ---------------- state ---------------- */
+const state = {
+  cfg: null,
+  hist: [],
+  draft: { materialId:'', w:'1000', l:'2000', t:'3', qty:'1', qtyUnit:'stk', label:'', priceKg:'', priceSqm:'', master:'kg' },
+  positions: [],
+  activeEntryId: null,
+  tab: 'calc',
+  adminUnlocked: false,
+  adminEdit: null,
+  exportOpen: false
+};
+
+function loadAll(){
+  // config
+  const rawCfg = store.get(LS.cfg);
+  if(rawCfg){
+    try {
+      const c = JSON.parse(rawCfg);
+      state.cfg = (c && Array.isArray(c.materials) && c.materials.length) ? c : freshCfg();
+    } catch(e){ state.cfg = freshCfg(); }
+  } else { state.cfg = freshCfg(); }
+
+  // history
+  const rawHist = store.get(LS.hist);
+  if(rawHist){ try { state.hist = JSON.parse(rawHist) || []; } catch(e){ state.hist = []; } }
+  if(!Array.isArray(state.hist)) state.hist = [];
+
+  // work in progress
+  const rawWork = store.get(LS.work);
+  if(rawWork){
+    try {
+      const w = JSON.parse(rawWork);
+      if(w && w.draft) state.draft = Object.assign(state.draft, w.draft);
+      if(w && Array.isArray(w.positions)) state.positions = w.positions;
+      if(w && w.activeEntryId) state.activeEntryId = w.activeEntryId;
+    } catch(e){}
+  }
+  if(!currentMaterial()) state.draft.materialId = state.cfg.materials[0].id;
+}
+function saveCfg(){ store.set(LS.cfg, JSON.stringify(state.cfg)); }
+function saveHist(){ store.set(LS.hist, JSON.stringify(state.hist)); }
+function saveWork(){
+  store.set(LS.work, JSON.stringify({ draft:state.draft, positions:state.positions, activeEntryId:state.activeEntryId }));
+}
+
+/* ---------------- calculation core ---------------- */
+function currentMaterial(){
+  return state.cfg.materials.find(m => m.id === state.draft.materialId) || null;
+}
+
+/**
+ * Derives all figures from the inputs.
+ * kg = (w/1000)*(l/1000)*(t/1000) * density[g/cm³] * 1000
+ *    = w*l*t*density / 1e6
+ * kg/m² = thickness[mm] * density[g/cm³]
+ */
+function evaluate(){
+  const d = state.draft, m = currentMaterial();
+  const out = { m, errs:{}, valid:false, unit:(d.qtyUnit || 'stk'),
+                kg:NaN, ton:NaN, sqm:NaN, kgPerSqm:NaN, areaOne:NaN, kgOne:NaN,
+                pieces:NaN, qty:0, qtyIn:NaN };
+  if(!m) return out;
+
+  const w = num(d.w), l = num(d.l), t = num(d.t);
+
+  const chk = (val, lim, key) => {
+    if(!isFinite(val) || val <= 0){ out.errs[key] = 'Missing value'; return; }
+    const lo = limLo(lim), hi = limHi(lim);
+    if(lo !== null && val < lo) { out.errs[key] = 'min. ' + fLim(lo) + ' mm'; return; }
+    if(hi !== null && val > hi) { out.errs[key] = 'max. ' + fLim(hi) + ' mm'; return; }
+  };
+  chk(w, m.lim.w, 'w');
+  chk(l, m.lim.l, 'l');
+  chk(t, m.lim.t, 't');
+
+  // geometry (independent of quantity unit)
+  if(!out.errs.w && !out.errs.l && !out.errs.t){
+    out.kgPerSqm = t * m.density;              // kg per m²
+    out.areaOne  = (w/1000) * (l/1000);        // m² per piece
+    out.kgOne    = out.areaOne * out.kgPerSqm; // kg per piece
+  }
+
+  // quantity: pcs | kg | m²
+  const q = num(d.qty);
+  if(!isFinite(q) || q <= 0) out.errs.q = 'Missing value';
+  else if(out.unit === 'stk' && q < 1) out.errs.q = 'min. 1 pc';
+
+  out.valid = Object.keys(out.errs).length === 0;
+  if(!out.valid) return out;
+
+  out.qtyIn = q;
+  if(out.unit === 'stk'){
+    out.pieces = Math.floor(q);
+    out.sqm    = out.areaOne * out.pieces;
+    out.kg     = out.kgOne * out.pieces;
+  } else if(out.unit === 'kg'){
+    out.kg     = q;
+    out.sqm    = out.kgPerSqm > 0 ? q / out.kgPerSqm : NaN;
+    out.pieces = out.kgOne > 0 ? q / out.kgOne : NaN;
+  } else { // sqm
+    out.sqm    = q;
+    out.kg     = q * out.kgPerSqm;
+    out.pieces = out.areaOne > 0 ? q / out.areaOne : NaN;
+  }
+  out.ton = out.kg / 1000;
+  out.qty = out.pieces;
+  out.w = w; out.l = l; out.t = t;
+  return out;
+}
+
+/** Price logic: the field edited last is the master. */
+function priceInfo(ev){
+  const d = state.draft;
+  const res = { kg:null, sqm:null, total:null, master:null };
+  if(!ev.valid) return res;
+  const pKg = num(d.priceKg), pSqm = num(d.priceSqm);
+
+  // The field edited last leads. If it is empty there is no price.
+  if(d.master === 'sqm'){
+    if(!(isFinite(pSqm) && pSqm > 0)) return res;
+    res.master = 'sqm';
+    res.sqm = pSqm;
+    res.kg = (ev.kgPerSqm > 0) ? pSqm / ev.kgPerSqm : NaN;
+    res.total = pSqm * ev.sqm;
+    return res;
+  }
+  if(!(isFinite(pKg) && pKg > 0)) return res;
+  res.master = 'kg';
+  res.kg = pKg;
+  res.sqm = pKg * ev.kgPerSqm;
+  res.total = pKg * ev.kg;
+  return res;
+}
+
+/* =====================================================================
+   SCREEN: RECHNER
+   ===================================================================== */
+function dimField(key, label, val, lim){
+  return `<div>
+    <label class="microlabel" for="in_${key}">${label}</label>
+    <div class="inputwrap" id="wrap_${key}">
+      <input id="in_${key}" inputmode="decimal" autocomplete="off" value="${esc(val)}" data-key="${key}" onfocus="fieldFocus(this)" onblur="fieldBlur(this)" oninput="onDim('${key}',this.value)">
+      <span class="unit">mm</span>
+    </div>
+    <div class="hint" id="hint_${key}">${limitText(lim)}</div>
+  </div>`;
+}
+
+function screenCalc(){
+  const m = currentMaterial();
+  const d = state.draft;
+  const opts = state.cfg.materials.map(x =>
+    `<option value="${x.id}"${x.id===m.id?' selected':''}>${esc(x.name)}</option>`).join('');
+
+  return `
+  <div class="cols">
+  <div class="col">
+  <section class="panel">
+    <div class="sec-head">
+      <label class="microlabel" style="margin:0" for="matSelect">Material</label>
+      <span class="chip" id="densityChip">${fN(m.density,2)} g/cm³</span>
+    </div>
+    <div class="selectwrap">
+      <select id="matSelect" onchange="onMaterial(this.value)">${opts}</select>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="sec-head"><span class="microlabel" style="margin:0">Dimensions</span><span class="chip" id="limChip">${hasLimits(m)?'Limits active':'No limits'}</span></div>
+    <div class="grid3">
+      ${dimField('w','Width',d.w,m.lim.w)}
+      ${dimField('l','Length',d.l,m.lim.l)}
+      ${dimField('t','Thickness',d.t,m.lim.t)}
+    </div>
+    <div class="grid2 mt12">
+      <div>
+        <label class="microlabel" for="in_qty">Quantity</label>
+        <div class="inputwrap" id="wrap_qty">
+          <input id="in_qty" inputmode="decimal" autocomplete="off" value="${esc(d.qty)}" data-key="qty" onfocus="fieldFocus(this)" onblur="fieldBlur(this)" oninput="onDim('qty',this.value)">
+          <select class="qtyunit" id="qtyUnit" onchange="onQtyUnit(this.value)" aria-label="Quantity unit">
+            <option value="stk"${d.qtyUnit==='stk'?' selected':''}>pcs</option>
+            <option value="kg"${d.qtyUnit==='kg'?' selected':''}>kg</option>
+            <option value="sqm"${d.qtyUnit==='sqm'?' selected':''}>m²</option>
+          </select>
+        </div>
+        <div class="hint" id="hint_qty"></div>
+      </div>
+    </div>
+  </section>
+  </div>
+
+  <div class="col">
+  <section class="panel" style="padding:0;overflow:hidden">
+    <div class="readout" style="border:0">
+      <div><div class="k">Weight</div><div class="v" id="resWeight">–<small>kg</small></div></div>
+      <div><div class="k">Size per sheet</div><div class="v" id="resSizeSheet">–<small>m²</small></div></div>
+      <div><div class="k">Size total</div><div class="v" id="resSizeTotal">–<small>m²</small></div></div>
+    </div>
+    <div class="readout second">
+      <div><div class="k">Equals</div><div class="v" id="resPcs">–<small>pcs</small></div></div>
+      <div><div class="k">Weight / Unit Area</div><div class="v" id="resKgUnit">–<small>kg/m²</small></div></div>
+      <div><div class="k">Weight / Sheet Size</div><div class="v" id="resKgPlate">–<small>kg</small></div></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="sec-head"><span class="microlabel" style="margin:0">Price</span><span class="chip" id="syncChip">–</span></div>
+    <div class="grid2">
+      <div>
+        <label class="microlabel" for="in_pkg">€ / kg</label>
+        <div class="inputwrap" id="wrap_pkg">
+          <span class="unit">€</span>
+          <input id="in_pkg" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${esc(d.priceKg)}" oninput="onPrice('kg',this.value)" style="text-align:right">
+        </div>
+      </div>
+      <div>
+        <label class="microlabel" for="in_psqm">€ / m²</label>
+        <div class="inputwrap" id="wrap_psqm">
+          <span class="unit">€</span>
+          <input id="in_psqm" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${esc(d.priceSqm)}" oninput="onPrice('sqm',this.value)" style="text-align:right">
+        </div>
+      </div>
+    </div>
+    <div class="kv mt12"><span class="k">Position total</span><span class="v" id="resTotal" style="color:var(--ink);font-size:17px;font-weight:800">–</span></div>
+  </section>
+
+  <div style="margin-bottom:10px">
+    <label class="microlabel" for="in_label">Client / Reference (optional)</label>
+    <div class="inputwrap" id="wrap_label">
+      <input id="in_label" type="text" autocomplete="off" placeholder="e.g. Acme Ltd." value="${esc(d.label)}"
+        oninput="onLabel(this.value)"
+        style="text-align:left;font-family:var(--sans);font-size:16px;font-weight:500;letter-spacing:0">
+    </div>
+  </div>
+  <div class="btnrow" style="margin-bottom:10px">
+    <button class="btn primary" onclick="addPosition()">＋ Add position</button>
+  </div>
+  <div class="btnrow">
+    <button class="btn ghost sm" onclick="resetDraft(true)" style="flex:1">Reset inputs</button>
+    <button class="btn ghost sm" onclick="go('vorgang')" style="flex:1">Quote (${state.positions.length})</button>
+  </div>
+  <p class="note mt12">Calculation: volume × density. kg/m² = thickness × density. Price fields are linked – the field edited last leads.</p>
+  </div>
+  </div>
+  `;
+}
+
+/* ---- live updates (kein Re-Render, damit der Fokus im Feld bleibt) ---- */
+function updateCalc(){
+  const ev = evaluate();
+  const m = currentMaterial();
+
+  ['w','l','t'].forEach(k => {
+    const wrap = document.getElementById('wrap_'+k);
+    const hint = document.getElementById('hint_'+k);
+    if(!wrap || !hint) return;
+    const err = ev.errs[k];
+    wrap.classList.toggle('invalid', !!err);
+    hint.classList.toggle('err', !!err);
+    hint.textContent = err ? err : limitText(m.lim[k]);
+  });
+
+  const wrapQ = document.getElementById('wrap_qty');
+  const hintQ = document.getElementById('hint_qty');
+  if(wrapQ && hintQ){
+    const err = ev.errs.q;
+    wrapQ.classList.toggle('invalid', !!err);
+    hintQ.classList.toggle('err', !!err);
+    hintQ.textContent = err || '';
+  }
+
+  const setV = (id, text, unit, muted) => {
+    const el = document.getElementById(id); if(!el) return;
+    el.innerHTML = text + (unit ? `<small>${unit}</small>` : '');
+    el.classList.toggle('zero', !!muted);
+  };
+
+  if(ev.valid){
+    // Gewicht: unter 1.000 kg ganzzahlig in kg, ab 1.000 kg in Tonnen
+    if(ev.kg >= 1000){
+      setV('resWeight', fN(ev.ton, 2), 't');
+    } else {
+      const kgR = Math.round(r3(ev.kg));
+      setV('resWeight', fN(kgR === 0 ? ev.kg : kgR, kgR === 0 ? 2 : 0), 'kg');
+    }
+    setV('resSizeSheet', fN(ev.areaOne, ev.areaOne>=100?1:2), 'm²');
+    setV('resSizeTotal', fN(ev.sqm, ev.sqm>=100?1:2), 'm²');
+    setV('resPcs', fN(ev.pieces, ev.pieces>=100?0:2), 'pcs');
+    setV('resKgUnit', fN(ev.kgPerSqm, ev.kgPerSqm>=10?2:3), 'kg/m²');
+    setV('resKgPlate', fN(ev.kgOne, ev.kgOne>=10?2:3), 'kg');
+  } else {
+    ['resWeight:kg','resSizeSheet:m²','resSizeTotal:m²','resPcs:pcs','resKgUnit:kg/m²','resKgPlate:kg'].forEach(x => {
+      const [id,unit] = x.split(':');
+      setV(id,'–',unit,true);
+    });
+  }
+
+
+  // price coupling
+  const pr = priceInfo(ev);
+  const inKg = document.getElementById('in_pkg');
+  const inSqm = document.getElementById('in_psqm');
+  const syncChip = document.getElementById('syncChip');
+
+  if(inKg && inSqm){
+    if(pr.master === 'kg' && ev.valid){
+      inSqm.value = isFinite(pr.sqm) ? dec(r4(pr.sqm)) : '';
+      state.draft.priceSqm = inSqm.value;
+      if(syncChip) syncChip.textContent = '€/kg leads';
+    } else if(pr.master === 'sqm' && ev.valid){
+      inKg.value = isFinite(pr.kg) ? dec(r4(pr.kg)) : '';
+      state.draft.priceKg = inKg.value;
+      if(syncChip) syncChip.textContent = '€/m² leads';
+    } else {
+      // master field is empty -> clear the derived field too
+      if(state.draft.master === 'sqm'){ inKg.value = ''; state.draft.priceKg = ''; }
+      else { inSqm.value = ''; state.draft.priceSqm = ''; }
+      if(syncChip) syncChip.textContent = ev.valid ? 'no price' : 'dimensions missing';
+    }
+  }
+
+  const tot = document.getElementById('resTotal');
+  if(tot) tot.textContent = (pr.total!=null && isFinite(pr.total)) ? '€ ' + fN(pr.total,2) : '–';
+
+  saveWork();
+}
+
+function fieldFocus(el){
+  el.dataset.prev = el.value;
+  el.value = '';
+}
+function fieldBlur(el){
+  if(el.value.trim() === '' && el.dataset.prev != null){
+    el.value = el.dataset.prev;
+    onDim(el.dataset.key, el.value);
+  }
+}
+function onLabel(v){
+  state.draft.label = v;
+  saveWork();
+}
+function onQtyUnit(v){
+  state.draft.qtyUnit = v;
+  saveWork();
+  updateCalc();
+}
+function onDim(key, val){
+  if(key === 'qty'){ state.draft.qty = val; }
+  else { state.draft[key] = val; }
+  updateCalc();
+}
+function onMaterial(id){
+  state.draft.materialId = id;
+  saveWork();
+  render();
+}
+function onPrice(field, val){
+  if(field === 'kg'){ state.draft.priceKg = val; state.draft.master = 'kg'; }
+  else { state.draft.priceSqm = val; state.draft.master = 'sqm'; }
+  updateCalc();
+}
+function resetDraft(clearDims){
+  const m = currentMaterial();
+  if(clearDims){
+    state.draft.w = ''; state.draft.l = ''; state.draft.t = '';
+    state.draft.qty = '1'; state.draft.qtyUnit = 'stk'; state.draft.label = '';
+    state.draft.priceKg = ''; state.draft.priceSqm = ''; state.draft.master = 'kg';
+  }
+  saveWork(); render();
+}
+
+/* ---- add position ---- */
+function addPosition(){
+  const ev = evaluate();
+  if(!ev.valid){
+    const first = Object.keys(ev.errs)[0];
+    toast('Check input: ' + ({w:'Width',l:'Length',t:'Thickness'}[first]||'value'));
+    return;
+  }
+  const pr = priceInfo(ev);
+  const p = {
+    id: uid(),
+    materialId: ev.m.id,
+    materialName: ev.m.name,
+    label: String(state.draft.label || '').trim(),
+    density: ev.m.density,
+    w: ev.w, l: ev.l, t: ev.t,
+    qty: r3(ev.qtyIn), qtyUnit: ev.unit, pieces: r3(ev.pieces),
+    kg: r3(ev.kg), ton: r4(ev.ton), sqm: r3(ev.sqm),
+    priceKg: (pr.kg!=null && isFinite(pr.kg)) ? r4(pr.kg) : null,
+    priceSqm: (pr.sqm!=null && isFinite(pr.sqm)) ? r4(pr.sqm) : null,
+    total: (pr.total!=null && isFinite(pr.total)) ? r2(pr.total) : null,
+    ts: Date.now()
+  };
+  state.positions.push(p);
+  syncHistory();
+  saveWork();
+  updateBadge();
+  toast('Position ' + state.positions.length + ' added');
+}
+
+/* ---- keep quote <-> history in sync ---- */
+function totals(){
+  const t = { kg:0, sqm:0, price:0, hasPrice:false, count:state.positions.length };
+  state.positions.forEach(p => {
+    t.kg += p.kg || 0; t.sqm += p.sqm || 0;
+    if(p.total != null){ t.price += p.total; t.hasPrice = true; }
+  });
+  t.ton = t.kg/1000;
+  t.kg = r3(t.kg); t.sqm = r3(t.sqm); t.price = t.hasPrice ? r2(t.price) : null;
+  return t;
+}
+
+function syncHistory(){
+  if(!state.positions.length){
+    if(state.activeEntryId){
+      state.hist = state.hist.filter(e => e.id !== state.activeEntryId);
+      state.activeEntryId = null; saveHist();
+    }
+    return;
+  }
+  const t = totals();
+  let entry = state.activeEntryId ? state.hist.find(e => e.id === state.activeEntryId) : null;
+  if(entry){
+    entry.positions = JSON.parse(JSON.stringify(state.positions));
+    entry.totals = t;
+  } else {
+    const now = new Date();
+    entry = {
+      id: uid(), ts: Date.now(),
+      label: (state.positions[0] && state.positions[0].label)
+        ? state.positions[0].label
+        : 'Quote ' + now.toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit'}) + ' ' +
+          now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),
+      positions: JSON.parse(JSON.stringify(state.positions)),
+      totals: t
+    };
+    state.hist.unshift(entry);
+    state.activeEntryId = entry.id;
+  }
+  state.hist = state.hist.slice(0, FEATURES.history);
+  saveHist();
+}
+
+function newVorgang(){
+  state.positions = []; state.activeEntryId = null;
+  saveWork(); updateBadge(); go('vorgang');
+}
+function deletePosition(id){
+  state.positions = state.positions.filter(p => p.id !== id);
+  syncHistory(); saveWork(); updateBadge(); render();
+}
+
+/* =====================================================================
+   SCREEN: VORGANG
+   ===================================================================== */
+function screenVorgang(){
+  if(!state.positions.length){
+    return `<section class="empty">
+      <b>No quote active</b>
+      Add a position in the calculator – it is stored in the quote and the history automatically.
+      <div class="btnrow" style="margin-top:16px"><button class="btn primary" onclick="go('calc')">Go to calculator</button></div>
+    </section>`;
+  }
+  const t = totals();
+  const rows = state.positions.map((p,i) => `
+    <div class="row">
+      <div class="row-top">
+        <div style="min-width:0">
+          <div class="row-name">${i+1}. ${esc(p.materialName)}</div>
+          ${p.label ? `<div class="row-sub" style="color:var(--ink);font-weight:700">${esc(p.label)}</div>` : ''}
+          <div class="row-sub">${fN(p.w,0)} × ${fN(p.l,0)} × ${fN(p.t,2)} mm · ${qtyLabel(p)}</div>
+          <div class="row-sub">${fN(p.sqm,3)} m² · ${p.priceKg!=null?fN(p.priceKg,2)+' €/kg':'no price'}</div>
+        </div>
+        <div class="row-val">${fN(p.kg,2)} kg<small>${p.total!=null?'€ '+fN(p.total,2):'–'}</small></div>
+      </div>
+      <div class="btnrow" style="margin-top:9px">
+        <button class="btn sm ghost" onclick="loadPositionIntoCalc('${p.id}')">Load into calculator</button>
+        <button class="btn sm ghost" style="color:var(--err);border-color:#a80900" onclick="deletePosition('${p.id}')">Remove</button>
+      </div>
+    </div>`).join('');
+
+  return `
+  <section class="panel" style="padding:0;overflow:hidden">
+    <div class="readout" style="border:0">
+      <div><div class="k">Total kg</div><div class="v" id="vKg">${fN(t.kg,1)}<small>kg</small></div></div>
+      <div><div class="k">Total t</div><div class="v">${fN(t.ton,3)}<small>t</small></div></div>
+      <div><div class="k">Total m²</div><div class="v">${fN(t.sqm,2)}<small>m²</small></div></div>
+    </div>
+  </section>
+  <section class="panel tight">
+    <div class="kv"><span class="k">Positions</span><span class="v">${t.count}</span></div>
+    <div class="kv"><span class="k">Total value</span><span class="v" style="color:var(--ink);font-weight:800">${t.price!=null?'€ '+fN(t.price,2):'–'}</span></div>
+  </section>
+  <div class="rowlist">${rows}</div>
+  <div class="btnrow mt12">
+    <button class="btn" onclick="exportCSV()">CSV</button>
+    <button class="btn" onclick="exportPDF()">PDF</button>
+    <button class="btn" onclick="shareVorgang()">Share</button>
+  </div>
+  <div class="btnrow mt8">
+    <button class="btn ghost sm" style="flex:1" onclick="newVorgang()">New quote</button>
+    <button class="btn ghost sm" style="flex:1" onclick="go('calc')">＋ Position</button>
+  </div>
+  <p class="note mt12">The quote is saved to the history automatically (max. ${FEATURES.history}).</p>
+  `;
+}
+
+function qtyLabel(p){
+  const u = p.qtyUnit || 'stk';
+  if(u === 'kg')  return fN(p.qty,2) + ' kg' + (isFinite(p.pieces) ? ' ≈ ' + fN(p.pieces,1) + ' pcs' : '');
+  if(u === 'sqm') return fN(p.qty,2) + ' m²' + (isFinite(p.pieces) ? ' ≈ ' + fN(p.pieces,1) + ' pcs' : '');
+  return fN(p.qty,0) + ' pcs';
+}
+function loadPositionIntoCalc(id){
+  const p = state.positions.find(x => x.id === id);
+  if(!p) return;
+  state.draft.materialId = p.materialId;
+  state.draft.w = dec(p.w); state.draft.l = dec(p.l); state.draft.t = dec(p.t);
+  state.draft.qty = dec(p.qty);
+  state.draft.qtyUnit = p.qtyUnit || 'stk';
+  state.draft.label = p.label || '';
+  state.draft.priceKg = p.priceKg!=null ? dec(p.priceKg) : '';
+  state.draft.priceSqm = p.priceSqm!=null ? dec(p.priceSqm) : '';
+  state.draft.master = 'kg';
+  saveWork(); go('calc');
+}
+
+/* =====================================================================
+   SCREEN: VERLAUF
+   ===================================================================== */
+function screenHist(){
+  if(!state.hist.length){
+    return `<section class="empty"><b>No entries yet</b>The last ${FEATURES.history} quotes appear here automatically.</section>`;
+  }
+  const items = state.hist.map(e => {
+    const dt = new Date(e.ts);
+    const when = dt.toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit'}) + ' · ' +
+                 dt.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+    const t = e.totals || {kg:0,sqm:0,price:null};
+    return `<div class="row">
+      <div class="row-top">
+        <div style="min-width:0">
+          <div class="row-name">${esc(e.label)}${e.id===state.activeEntryId?' <span class="chip acc" style="margin-left:6px">active</span>':''}</div>
+          <div class="row-sub">${when} · ${e.positions.length} pos.</div>
+          <div class="row-sub">${fN(t.kg,1)} kg · ${fN(t.sqm,2)} m² · ${t.price!=null?'€ '+fN(t.price,2):'no price'}</div>
+        </div>
+        <div class="row-val">${fN(t.kg/1000,3)}<small>t</small></div>
+      </div>
+      <div class="btnrow" style="margin-top:9px">
+        <button class="btn sm ghost" onclick="recallEntry('${e.id}')">Open</button>
+        <button class="btn sm ghost" style="color:var(--err);border-color:#a80900" onclick="deleteEntry('${e.id}')">Delete</button>
+      </div>
+    </div>`;
+  }).join('');
+  return `<div class="sec-head" style="margin:4px 0 10px">
+      <span class="microlabel" style="margin:0">${state.hist.length} / ${FEATURES.history} entries</span>
+      <button class="btn sm ghost" onclick="clearHist()">Clear</button>
+    </div><div class="rowlist">${items}</div>`;
+}
+
+function recallEntry(id){
+  const e = state.hist.find(x => x.id === id);
+  if(!e) return;
+  state.positions = JSON.parse(JSON.stringify(e.positions));
+  state.activeEntryId = e.id;
+  saveWork(); updateBadge(); go('vorgang');
+  toast('Quote loaded');
+}
+function deleteEntry(id){
+  state.hist = state.hist.filter(e => e.id !== id);
+  if(state.activeEntryId === id){ state.activeEntryId = null; }
+  saveHist(); render();
+}
+function clearHist(){
+  state.hist = []; state.activeEntryId = null; saveHist(); render(); toast('History cleared');
+}
+
+/* =====================================================================
+   SCREEN: ADMIN
+   ===================================================================== */
+function hash(s){
+  let h = 5381;
+  for(let i=0;i<s.length;i++) h = ((h << 5) + h) ^ s.charCodeAt(i);
+  return (h >>> 0).toString(16);
+}
+function getAuth(){ return store.get(LS.auth); }
+
+function screenAdmin(){
+  if(!state.adminUnlocked) return gateHTML();
+
+  const list = state.cfg.materials.map(m => {
+    if(state.adminEdit === m.id) return materialForm(m);
+    return `<div class="row">
+      <div class="row-top">
+        <div style="min-width:0">
+          <div class="row-name">${esc(m.name)}</div>
+          <div class="row-sub">${fN(m.density,2)} g/cm³</div>
+          <div class="row-sub">W ${limitText(m.lim.w)} · L ${limitText(m.lim.l)} · T ${limitText(m.lim.t)}</div>
+        </div>
+        <button class="iconbtn" onclick="state.adminEdit='${m.id}';render()" aria-label="Edit">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20h4L20 8l-4-4L4 16v4z"/></svg>
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+
+  const form = state.adminEdit === 'new' ? materialForm(null) : '';
+
+  return `
+  <section class="panel">
+    <div class="sec-head" style="margin-bottom:6px">
+      <span class="microlabel" style="margin:0">Materials & limits</span>
+      <button class="btn sm ghost" onclick="state.adminEdit='new';render()">＋ New</button>
+    </div>
+    <p class="note" style="margin-bottom:12px">Density in g/cm³. Limits apply to all users once this configuration is distributed.</p>
+    ${form}<div class="rowlist">${list}</div>
+  </section>
+
+  <section class="panel tight">
+    <div class="sub" style="margin-top:0">Material table (CSV)</div>
+    <details open>
+      <summary>Export</summary>
+      <div class="body">
+        <p class="note">Column order: Material | Density g/cm³ | Width min | Width max | Length min | Length max | Thickness min | Thickness max. Empty limit cells = no limit.</p>
+        <div class="btnrow"><button class="btn sm ghost" style="flex:1" onclick="exportCfg()">Download CSV</button>
+        <button class="btn sm ghost" style="flex:1" onclick="copyCfg()">Copy</button></div>
+        <textarea id="cfgOut" readonly style="margin-top:8px">${esc(cfgToCSV())}</textarea>
+      </div>
+    </details>
+    <details>
+      <summary>Import</summary>
+      <div class="body">
+        <textarea id="cfgIn" placeholder="Material;Density;Width min;Width max;Length min;Length max;Thickness min;Thickness max&#10;Aluminium;2,70;100;3000;;;0,5;10"></textarea>
+        <div class="btnrow" style="margin-top:8px">
+          <button class="btn sm ghost" style="flex:1" onclick="importCfgText()">Paste &amp; check</button>
+          <label class="btn sm ghost" style="flex:1;text-align:center">File
+            <input type="file" accept=".csv,.txt,text/csv" style="display:none" onchange="importCfgFile(this)">
+          </label>
+        </div>
+        <p class="note" style="margin-top:8px">Separator ; , or tab is detected automatically. Decimal comma or dot both work. Header row optional. All existing materials are replaced.</p>
+      </div>
+    </details>
+    <details>
+      <summary>Security</summary>
+      <div class="body">
+        <p class="note">The password protects the admin panel on this device. It is not a server login.</p>
+        <div class="grid2" style="margin-top:8px">
+          <div><span class="microlabel">New password</span>
+            <div class="inputwrap"><input id="pw1" type="password" autocomplete="new-password" style="font-size:15px"></div></div>
+          <div><span class="microlabel">Repeat</span>
+            <div class="inputwrap"><input id="pw2" type="password" autocomplete="new-password" style="font-size:15px"></div></div>
+        </div>
+        <button class="btn sm ghost" style="margin-top:8px;width:100%" onclick="setPassword()">Save password</button>
+      </div>
+    </details>
+    <details>
+      <summary>Installation &amp; status</summary>
+      <div class="body">
+        <p class="note">
+          <b>iPhone:</b> Safari → Share → “Add to Home Screen”.<br>
+          <b>Android:</b> Chrome menu → “Install app”.<br>
+          The app then starts full screen without browser chrome.<br><br>
+          <b>Storage:</b> ${PERSISTENT ? 'local active (stays on the device)' : 'this session only (preview mode without localStorage)'}<br>
+          <b>Version:</b> 1.0 · config ${state.cfg.materials.length} materials · history ${state.hist.length}/${FEATURES.history}
+        </p>
+      </div>
+    </details>
+  </section>
+
+  <div class="btnrow">
+    <button class="btn ghost sm" style="flex:1" onclick="clearHist()">Clear history</button>
+    <button class="btn ghost sm" style="flex:1" onclick="lockAdmin()">Lock admin</button>
+  </div>
+  `;
+}
+
+function gateHTML(){
+  const exists = !!getAuth();
+  return `<section class="panel">
+    <div class="sec-head"><span class="microlabel" style="margin:0">Admin</span><span class="chip">${exists?'protected':'first setup'}</span></div>
+    <p class="note" style="margin-bottom:12px">${exists ? 'Enter the password to change materials and limits.' : 'Set a password for the admin panel (min. 6 characters).'}</p>
+    <div class="inputwrap"><input id="pwGate" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')gateSubmit()"></div>
+    ${exists ? '' : '<div class="inputwrap mt8"><input id="pwGate2" type="password" autocomplete="new-password" placeholder="repeat"></div>'}
+    <button class="btn primary mt12" onclick="gateSubmit()">${exists?'Unlock':'Set password'}</button>
+    <p class="note mt12">The lock is device-side: it prevents changes in the panel, not reading the app files.</p>
+  </section>`;
+}
+
+function gateSubmit(){
+  const exists = !!getAuth();
+  const v = ($('#pwGate').value || '').trim();
+  if(!exists){
+    const v2 = ($('#pwGate2').value || '').trim();
+    if(v.length < 6) return toast('At least 6 characters');
+    if(v !== v2) return toast('Passwords do not match');
+    store.set(LS.auth, hash(v));
+    state.adminUnlocked = true; state.adminEdit = null; render(); toast('Password set');
+    return;
+  }
+  if(hash(v) !== getAuth()){ toast('Wrong password'); return; }
+  state.adminUnlocked = true; render();
+}
+function lockAdmin(){ state.adminUnlocked = false; state.adminEdit = null; render(); toast('Admin locked'); }
+
+function setPassword(){
+  const a = ($('#pw1').value||'').trim(), b = ($('#pw2').value||'').trim();
+  if(a.length < 6) return toast('At least 6 characters');
+  if(a !== b) return toast('Passwords do not match');
+  store.set(LS.auth, hash(a)); toast('Password changed');
+}
+
+function materialForm(m){
+  const isNew = !m;
+  const x = m || { id:uid(), name:'', density:2.70, lim:{ w:[50,3000], l:[50,6000], t:[1,100] } };
+  return `<div class="row" style="border-color:var(--ink);background:#fff0cb">
+    <div class="row-name" style="margin-bottom:10px">${isNew?'New material':'Edit'}</div>
+    <div class="grid2">
+      <div><span class="microlabel">Name</span>
+        <div class="inputwrap"><input id="f_name" value="${esc(x.name)}" style="font-family:var(--sans);font-size:15px;text-align:left"></div></div>
+      <div><span class="microlabel">Density</span>
+        <div class="inputwrap"><input id="f_density" inputmode="decimal" value="${dec(x.density)}"><span class="unit">g/cm³</span></div></div>
+    </div>
+    <div class="grid3 mt8">
+      <div><span class="microlabel">Width min</span><div class="inputwrap"><input id="f_wmin" inputmode="decimal" value="${dec(x.lim.w[0])}"></div></div>
+      <div><span class="microlabel">Width max</span><div class="inputwrap"><input id="f_wmax" inputmode="decimal" value="${dec(x.lim.w[1])}"></div></div>
+      <div><span class="microlabel">Unit</span><div class="inputwrap" style="border-style:dashed"><span style="flex:1;text-align:right;font-family:var(--mono);color:var(--dim);font-size:13px">mm</span></div></div>
+    </div>
+    <div class="grid3 mt8">
+      <div><span class="microlabel">Length min</span><div class="inputwrap"><input id="f_lmin" inputmode="decimal" value="${dec(x.lim.l[0])}"></div></div>
+      <div><span class="microlabel">Length max</span><div class="inputwrap"><input id="f_lmax" inputmode="decimal" value="${dec(x.lim.l[1])}"></div></div>
+      <div><span class="microlabel">Unit</span><div class="inputwrap" style="border-style:dashed"><span style="flex:1;text-align:right;font-family:var(--mono);color:var(--dim);font-size:13px">mm</span></div></div>
+    </div>
+    <div class="grid3 mt8">
+      <div><span class="microlabel">Thickness min</span><div class="inputwrap"><input id="f_tmin" inputmode="decimal" value="${dec(x.lim.t[0])}"></div></div>
+      <div><span class="microlabel">Thickness max</span><div class="inputwrap"><input id="f_tmax" inputmode="decimal" value="${dec(x.lim.t[1])}"></div></div>
+      <div><span class="microlabel">Unit</span><div class="inputwrap" style="border-style:dashed"><span style="flex:1;text-align:right;font-family:var(--mono);color:var(--dim);font-size:13px">mm</span></div></div>
+    </div>
+    <div class="btnrow mt12">
+      <button class="btn sm primary" style="flex:1" onclick="saveMaterial('${isNew?'':x.id}')">Save</button>
+      <button class="btn sm ghost" style="flex:1" onclick="state.adminEdit=null;render()">Cancel</button>
+      ${isNew?'':`<button class="btn sm ghost" style="color:var(--err);border-color:#a80900" onclick="deleteMaterial('${x.id}')">Delete</button>`}
+    </div>
+  </div>`;
+}
+
+function saveMaterial(id){
+  const name = ($('#f_name').value||'').trim();
+  const density = num($('#f_density').value);
+  const nn = id => { const n = num($(id).value); return isFinite(n) ? n : null; };
+  const wmin = nn('#f_wmin'), wmax = nn('#f_wmax');
+  const lmin = nn('#f_lmin'), lmax = nn('#f_lmax');
+  const tmin = nn('#f_tmin'), tmax = nn('#f_tmax');
+
+  if(!name) return toast('Name missing');
+  if(!isFinite(density) || density <= 0) return toast('Invalid density');
+  const bad = [['Width',wmin,wmax],['Length',lmin,lmax],['Thickness',tmin,tmax]]
+    .find(r => r[1] !== null && r[2] !== null && r[1] >= r[2]);
+  if(bad) return toast(bad[0] + ': min must be < max');
+
+  const rec = { id: id || uid(), name, density, lim:{ w:[wmin,wmax], l:[lmin,lmax], t:[tmin,tmax] } };
+  if(id){
+    const i = state.cfg.materials.findIndex(m => m.id === id);
+    if(i > -1) state.cfg.materials[i] = rec; else state.cfg.materials.push(rec);
+  } else {
+    state.cfg.materials.push(rec);
+  }
+  state.cfg.updated = new Date().toISOString();
+  saveCfg();
+  state.adminEdit = null;
+  if(!currentMaterial()) state.draft.materialId = state.cfg.materials[0].id;
+  saveWork(); render(); toast('Saved');
+}
+
+function deleteMaterial(id){
+  if(state.cfg.materials.length <= 1) return toast('At least one material required');
+  state.cfg.materials = state.cfg.materials.filter(m => m.id !== id);
+  saveCfg(); state.adminEdit = null;
+  if(!currentMaterial()) state.draft.materialId = state.cfg.materials[0].id;
+  saveWork(); render(); toast('Material deleted');
+}
+
+/* ---------------- config export / import ---------------- */
+function download(filename, content, mime){
+  try {
+    const blob = new Blob([content], { type: mime || 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1200);
+    return true;
+  } catch(e){ return false; }
+}
+function stamp(){
+  const d = new Date();
+  const p = n => String(n).padStart(2,'0');
+  return d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes());
+}
+/* ---------------- Materialtabelle als CSV ----------------
+   Spalten: 1 Material | 2 Dichte g/cm³ | 3–8 Grenzwerte (optional)
+   Trenner ; , oder Tab (wird erkannt), Dezimalzeichen Komma oder Punkt.
+   ------------------------------------------------------------ */
+const CSV_HEAD = ['Material','Density g/cm³','Width min','Width max','Length min','Length max','Thickness min','Thickness max'];
+const csvNum = v => (v === null || v === undefined || v === '') ? '' : String(v).replace('.', ',');
+
+function cfgToCSV(){
+  const rows = [CSV_HEAD.slice()];
+  state.cfg.materials.forEach(m => {
+    rows.push([
+      m.name, csvNum(m.density),
+      csvNum(limLo(m.lim.w)), csvNum(limHi(m.lim.w)),
+      csvNum(limLo(m.lim.l)), csvNum(limHi(m.lim.l)),
+      csvNum(limLo(m.lim.t)), csvNum(limHi(m.lim.t))
+    ]);
+  });
+  return rows.map(r => r.map(cell => {
+    const v = String(cell == null ? '' : cell);
+    return /[;"\t\r\n]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v;
+  }).join(';')).join('\r\n');
+}
+
+function csvSplit(line, d){
+  const out = [];
+  let cur = '', q = false;
+  for(let i = 0; i < line.length; i++){
+    const ch = line[i];
+    if(q){
+      if(ch === '"'){
+        if(line[i+1] === '"'){ cur += '"'; i++; }
+        else q = false;
+      } else cur += ch;
+    } else if(ch === '"'){ q = true; }
+    else if(ch === d){ out.push(cur); cur = ''; }
+    else cur += ch;
+  }
+  out.push(cur);
+  return out;
+}
+
+function csvParse(text){
+  const clean = String(text).replace(/^\uFEFF/, '');
+  const lines = clean.split(/\r?\n/).filter(l => l.trim() !== '');
+  if(!lines.length) throw new Error('empty');
+
+  // Trenner bestimmen: das Zeichen mit den meisten Treffern in der ersten Zeile
+  const cands = [';', '\t', ',', '|'];
+  let delim = ';', best = 1;
+  cands.forEach(d => { const n = lines[0].split(d).length; if(n > best){ best = n; delim = d; } });
+
+  let rows = lines.map(l => csvSplit(l, delim));
+
+  // Kopfzeile erkennen (Spalte 2 enthält keine Zahl)
+  const first = rows[0] || [];
+  const looksHeader = /material|dichte|density|name|werkstoff|specific/i.test(String(first[0] || ''))
+    || (first[1] !== undefined && !isFinite(num(first[1])) && rows.length > 1);
+  if(looksHeader) rows = rows.slice(1);
+
+  const nn = v => { const n = num(v); return isFinite(n) ? n : null; };
+  const mats = [];
+  rows.forEach((r, i) => {
+    const lineNo = i + (looksHeader ? 2 : 1);
+    const name = String(r[0] || '').trim();
+    const density = num(r[1]);
+    if(!name && !isFinite(density)) return;                          // Leerzeile
+    if(!name) throw new Error('row ' + lineNo + ': material missing');
+    if(!isFinite(density) || density <= 0) throw new Error('row ' + lineNo + ': density invalid');
+    mats.push({
+      id: uid(), name, density,
+      lim: { w:[nn(r[2]), nn(r[3])], l:[nn(r[4]), nn(r[5])], t:[nn(r[6]), nn(r[7])] }
+    });
+  });
+  if(!mats.length) throw new Error('no data rows');
+  return mats;
+}
+
+function applyCfgCSV(text){
+  const mats = csvParse(text);
+  state.cfg = { version:1, updated:new Date().toISOString(), materials: mats };
+  saveCfg();
+  if(!currentMaterial()) state.draft.materialId = state.cfg.materials[0].id;
+  saveWork(); render();
+  toast(mats.length + ' materials imported');
+}
+
+function exportCfg(){
+  const ok = download('materia-materials-' + stamp() + '.csv', '\uFEFF' + cfgToCSV(), 'text/csv;charset=utf-8');
+  toast(ok ? 'CSV exported' : 'Download blocked');
+}
+function copyCfg(){
+  const txt = cfgToCSV();
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(()=>toast('Copied')).catch(()=>toast('Copy blocked'));
+  } else { toast('Copy not available'); }
+}
+function importCfgText(){
+  const v = ($('#cfgIn').value || '').trim();
+  if(!v) return toast('Nothing pasted');
+  try { applyCfgCSV(v); } catch(e){ toast('Import failed: ' + e.message); }
+}
+function importCfgFile(input){
+  const f = input.files && input.files[0];
+  if(!f) return;
+  const fr = new FileReader();
+  fr.onload = () => { try { applyCfgCSV(String(fr.result)); } catch(e){ toast('Import failed: ' + e.message); } };
+  fr.readAsText(f);
+}
+
+/* ---------------- exports: CSV / PDF / Share ---------------- */
+function csvRows(){
+  const head = ['Client','Material','Width mm','Length mm','Thickness mm','Quantity','Unit','pcs (calc.)','kg','t','m²','€/kg','€/m²','Total €'];
+  const rows = [head];
+  state.positions.forEach(p => rows.push([
+    p.label || '', p.materialName, p.w, p.l, p.t, p.qty, (p.qtyUnit||'stk')==='sqm'?'m²':(p.qtyUnit||'stk'),
+    (isFinite(p.pieces)?r3(p.pieces):''), p.kg, p.ton, p.sqm,
+    p.priceKg!=null?p.priceKg:'', p.priceSqm!=null?p.priceSqm:'', p.total!=null?p.total:''
+  ]));
+  const t = totals();
+  rows.push(['Total','','','','','','','','',t.ton,t.sqm,'','',t.price!=null?t.price:'']);
+  return rows;
+}
+function exportCSV(){
+  if(!state.positions.length) return toast('No quote');
+  const csv = csvRows().map(r => r.map(c => {
+    if(typeof c === 'number') return String(c).replace('.',',');   // deutsches CSV: Komma dezimal, Semikolon trennt
+    return '"' + String(c).replace(/"/g,'""') + '"';
+  }).join(';')).join('\r\n');
+  const ok = download('vorgang-' + stamp() + '.csv', '\ufeff' + csv, 'text/csv;charset=utf-8');
+  toast(ok ? 'CSV created' : 'Download blocked');
+}
+function exportPDF(){
+  if(!state.positions.length) return toast('No quote');
+  const t = totals();
+  const rows = state.positions.map((p,i) => `<tr>
+      <td>${i+1}</td><td>${esc(p.label || '–')}</td><td>${esc(p.materialName)}</td>
+      <td class="n">${fN(p.w,0)}</td><td class="n">${fN(p.l,0)}</td><td class="n">${fN(p.t,2)}</td>
+      <td class="n">${p.qtyUnit==='kg'?fN(p.qty,2):p.qtyUnit==='sqm'?fN(p.qty,2):fN(p.qty,0)} ${p.qtyUnit==='kg'?'kg':p.qtyUnit==='sqm'?'m²':'pcs'}</td>
+      <td class="n">${fN(p.kg,2)}</td><td class="n">${fN(p.sqm,3)}</td>
+      <td class="n">${p.total!=null?fN(p.total,2):'–'}</td>
+    </tr>`).join('');
+  const html = `<div style="font-family:Inter,Arial,sans-serif;color:#4a7a8c;padding:18px">
+    <h2 style="margin:0 0 2px;font-size:17px;letter-spacing:.06em">MATERIA – Quote</h2>
+    <div style="font-size:10px;color:#4a7a8c;margin-bottom:14px">${new Date().toLocaleString('en-GB')}</div>
+    <table style="width:100%;border-collapse:collapse;font-size:10px">
+      <thead><tr style="text-align:left;border-bottom:1.5px solid #4a7a8c">
+        <th>#</th><th>Client</th><th>Material</th><th class="n">W mm</th><th class="n">L mm</th><th class="n">T mm</th>
+        <th class="n">Qty</th><th class="n">kg</th><th class="n">m²</th><th class="n">€</th>
+      </tr></thead>
+      <tbody>${rows.replace(/<td/g,'<td style="border-bottom:1px solid #d8e5ea;padding:4px 2px"')}</tbody>
+    </table>
+    <div style="margin-top:14px;font-size:11px;border-top:1.5px solid #4a7a8c;padding-top:8px">
+      <b>Total:</b> ${fN(t.kg,2)} kg · ${fN(t.ton,3)} t · ${fN(t.sqm,3)} m²
+      ${t.price!=null?' · € '+fN(t.price,2):''}
+    </div>
+    <div style="margin-top:22px;font-size:8.5px;color:#8ab2c1">Calculation: volume × density. No liability accepted.</div>
+  </div>`;
+  const area = $('#printArea');
+  area.innerHTML = html;
+  window.print();
+}
+function shareVorgang(){
+  if(!state.positions.length) return toast('No quote');
+  const t = totals();
+  const lines = state.positions.map((p,i) =>
+    `${i+1}. ${p.label ? p.label + ' – ' : ''}${p.materialName} ${fN(p.w,0)}×${fN(p.l,0)}×${fN(p.t,2)} mm, ${p.qtyLabel ? p.qtyLabel : p.qty} pcs → ${fN(p.kg,2)} kg / ${fN(p.sqm,3)} m²` +
+    (p.total!=null?` → € ${fN(p.total,2)}`:'')
+  ).join('\n');
+  const text = `MATERIA Quote\n${lines}\n\nTotal: ${fN(t.kg,2)} kg · ${fN(t.ton,3)} t · ${fN(t.sqm,3)} m²` +
+    (t.price!=null?` · € ${fN(t.price,2)}`:'');
+  if(navigator.share){
+    navigator.share({ title:'MATERIA Quote', text }).catch(()=>{});
+  } else if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(()=>toast('Copied to clipboard')).catch(()=>toast('Sharing not available'));
+  } else { toast('Sharing not available'); }
+}
+
+/* =====================================================================
+   RENDER / NAVIGATION
+   ===================================================================== */
+const screens = { calc: screenCalc, vorgang: screenVorgang, hist: screenHist, admin: screenAdmin };
+
+function render(){
+  const s = $('#screen');
+  if(!s) return;
+  s.innerHTML = (screens[state.tab] || screenCalc)();
+  document.querySelectorAll('.tabbtn').forEach(b => b.classList.toggle('on', b.dataset.tab === state.tab));
+  updateBadge();
+  if(state.tab === 'calc') updateCalc();
+  window.scrollTo({ top:0, behavior:'instant' in window ? 'instant' : 'auto' });
+}
+function updateBadge(){
+  const b = document.getElementById('posBadge');
+  if(!b) return;
+  b.textContent = state.positions.length;
+  b.style.display = state.positions.length ? 'flex' : 'none';
+}
+function go(tab){
+  state.tab = tab;
+  render();
+}
+
+/* ---------------- PWA: Manifest + Icons zur Laufzeit ---------------- */
+function makeIcon(size, rounded){
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const x = c.getContext('2d');
+  x.fillStyle = '#fab400';
+  if(rounded){ x.beginPath(); const r=size*0.22; x.moveTo(r,0); x.arcTo(size,0,size,size,r); x.arcTo(size,size,0,size,r); x.arcTo(0,size,0,0,r); x.arcTo(0,0,size,0,r); x.fill(); }
+  else { x.fillRect(0,0,size,size); }
+  x.fillStyle = '#4a7a8c';
+  const pad = size * 0.16;
+  x.fillRect(pad, pad, size - pad*2, (size - pad*2) * 0.14);
+  x.fillStyle = '#4a7a8c';
+  x.font = '700 ' + (size * 0.5) + 'px Inter, Arial, sans-serif';
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText('M', size/2, size * 0.62);
+  return c.toDataURL('image/png');
+}
+function initPWA(){
+  try {
+    const icon512 = makeIcon(512, false);
+    const iconMask = makeIcon(512, false);
+    const manifest = {
+      name: 'MATERIA – Weight, Area, Price',
+      short_name: 'MATERIA',
+      description: 'Material calculator for weight, area and price',
+      start_url: '.',
+      scope: '.',
+      display: 'standalone',
+      orientation: 'portrait',
+      background_color: '#fab400',
+      theme_color: '#fab400',
+      icons: [
+        { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any' },
+        { src: iconMask, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+      ]
+    };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type:'application/manifest+json' }));
+    const link = document.createElement('link');
+    link.rel = 'manifest'; link.href = url;
+    document.head.appendChild(link);
+
+    const apple = document.createElement('link');
+    apple.rel = 'apple-touch-icon'; apple.href = makeIcon(180, true);
+    document.head.appendChild(apple);
+
+    const fav = document.createElement('link');
+    fav.rel = 'icon'; fav.href = makeIcon(64, true);
+    document.head.appendChild(fav);
+
+    if('serviceWorker' in navigator && location.protocol === 'https:'){
+      navigator.serviceWorker.register('sw.js').catch(()=>{ /* sw.js optional */ });
+    }
+  } catch(e){ /* non-critical */ }
+}
+
+/* ---------------- print styles injected ---------------- */
+const printStyle = document.createElement('style');
+printStyle.textContent = `@media print{
+  body{background:#fff!important;color:#4a7a8c!important}
+  .app,.tabbar,.toast,.hdr{display:none!important}
+  #printArea{display:block!important}
+  @page{margin:14mm}
+}`;
+printStyle.textContent += '\n#printArea{display:none}';
+document.head.appendChild(printStyle);
+
+/* ---------------- boot ---------------- */
+/* ---- boot with visible failure instead of a blank yellow screen ---- */
+function showFatal(msg){
+  try {
+    const host = document.getElementById('screen') || document.body;
+    host.innerHTML =
+      '<div class="fatal"><div>' +
+      '<h2>App could not start</h2>' +
+      '<p>The interface could not be drawn. This usually means the file is being shown in a preview without JavaScript, or the browser blocks local storage.</p>' +
+      '<p>Open the file in Safari/Chrome, or host it and use “Add to Home Screen”.</p>' +
+      (msg ? '<p><code>' + esc(String(msg)) + '</code></p>' : '') +
+      '</div></div>';
+  } catch(e){ /* nothing left to do */ }
+}
+window.addEventListener('error', e => {
+  const scr = document.getElementById('screen');
+  if(scr && !scr.children.length) showFatal(e.message || 'Script error');
+});
+try {
+  loadAll();
+  initPWA();
+  render();
+} catch(err){
+  showFatal(err && err.message ? err.message : err);
+}
+window.__materiaBooted = true;
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && state.tab === 'admin'){} });
+</script>
+</body>
+</html>
